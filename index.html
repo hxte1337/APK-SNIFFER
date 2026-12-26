@@ -2,179 +2,279 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>APK SNIFFER v3.0 — VR & Android Malware Auditor</title>
-<script src="https://cloudflare.com"></script>
+<title>APK SNIFFER v4.2 PRO — Standalone Security Suite</title>
 <style>
-  body { background:#09090b; color:#e4e4e7; font-family:-apple-system,BlinkMacSystemFont,sans-serif; margin:0; padding:28px; }
-  .box { max-width:920px; margin:0 auto; background:#141417; border:1px solid #27272a; border-radius:12px; padding:24px; box-shadow:0 12px 32px rgba(0,0,0,.65); }
-  .header { display:flex; align-items:center; gap:12px; margin:0 0 20px; border-bottom:1px solid #27272a; padding-bottom:14px; }
-  .header h1 { margin:0; font-size:18px; letter-spacing:0.6px; color:#f4f4f5; font-weight:700; }
-  .header span { color:#a78bfa; font-size:12px; font-family:Menlo,monospace; background:#1e1b4b; padding:3px 8px; border-radius:6px; border:1px solid #3730a3; }
-  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
-  input[type=file] { background:#1f1f23; border:1px solid #2e2e34; padding:9px 12px; border-radius:8px; color:#d4d4d8; flex:1; font-size:13px; }
-  button { background:#6d28d9; color:#fff; border:none; padding:10px 20px; border-radius:8px; font-weight:600; cursor:pointer; font-size:13px; letter-spacing:0.3px; }
-  button:hover { background:#5b21b6; }
-  .copy-btn { background:#27272a; border:1px solid #3f3f46; display:none; }
-  .copy-btn:hover { background:#3f3f46; }
-  .verdict { margin-top:18px; padding:13px 16px; border-radius:8px; font-family:Menlo,monospace; font-weight:700; font-size:13px; background:#1f1f23; border-left:4px solid #52525b; display:none; }
+  :root { --bg:#09090b; --card:#121215; --border:#27272a; --accent:#7c3aed; --accent-h:#6d28d9; --text:#e4e4e7; --muted:#a1a1aa; }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; margin:0; padding:24px; }
+  .box { max-width:980px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,.7); }
+  .header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand h1 { margin:0; font-size:19px; letter-spacing:0.8px; color:#fff; }
+  .badge { color:#c4b5fd; font-size:11px; font-family:Menlo,monospace; background:#2e1065; padding:4px 9px; border-radius:6px; border:1px solid #5b21b6; font-weight:700; }
+  .dropzone { border:2px dashed #3f3f46; background:#18181b; border-radius:12px; padding:28px 20px; text-align:center; cursor:pointer; transition:0.2s; }
+  .dropzone:hover, .dropzone.drag { border-color:#8b5cf6; background:#1e1b4b33; }
+  .dropzone p { margin:0 0 12px; color:var(--muted); font-size:14px; }
+  .btn { background:var(--accent); color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:600; cursor:pointer; font-size:13px; text-decoration:none; display:inline-block; }
+  .btn:hover { background:var(--accent-h); }
+  .btn-sec { background:#27272a; border:1px solid #3f3f46; color:#e4e4e7; }
+  .btn-sec:hover { background:#3f3f46; }
+  .actions { display:none; gap:10px; margin-top:16px; flex-wrap:wrap; }
+  .verdict { display:none; margin-top:18px; padding:14px 16px; border-radius:10px; font-family:Menlo,monospace; font-weight:700; font-size:13px; border-left:4px solid #52525b; }
   .v-crit { background:#450a0a; color:#fecaca; border-left-color:#ef4444; }
   .v-warn { background:#451a03; color:#fde68a; border-left-color:#f59e0b; }
   .v-mod  { background:#082f49; color:#bae6fd; border-left-color:#38bdf8; }
   .v-ok   { background:#052e16; color:#bbf7d0; border-left-color:#22c55e; }
-  pre { background:#09090b; border:1px solid #27272a; border-radius:8px; padding:16px; margin-top:14px; font-family:Menlo,monospace; font-size:12.5px; line-height:1.45; overflow-x:auto; white-space:pre-wrap; color:#d4d4d8; display:none; }
+  .tabs { display:none; gap:8px; margin-top:18px; border-bottom:1px solid var(--border); padding-bottom:10px; flex-wrap:wrap; }
+  .tab { background:transparent; border:1px solid transparent; color:var(--muted); padding:7px 14px; border-radius:7px; cursor:pointer; font-size:12px; font-weight:600; font-family:Menlo,monospace; }
+  .tab.active { background:#27272a; color:#fff; border-color:#3f3f46; }
+  .panel { display:none; margin-top:14px; }
+  .panel.active { display:block; }
+  pre { background:#09090b; border:1px solid var(--border); border-radius:10px; padding:16px; margin:0; font-family:Menlo,monospace; font-size:12.5px; line-height:1.5; overflow-x:auto; white-space:pre-wrap; color:#d4d4d8; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px; }
+  .stat { background:#18181b; border:1px solid var(--border); padding:12px 14px; border-radius:9px; }
+  .stat span { display:block; font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:4px; }
+  .stat strong { font-family:Menlo,monospace; font-size:13px; color:#fff; word-break:break-all; }
 </style>
 </head>
 <body>
 <div class="box">
   <div class="header">
-    <svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://w3.org">
-      <polygon points="18,3 33,31 3,31" stroke="#a78bfa" stroke-width="2.2" fill="#1e1b4b" stroke-linejoin="round"/>
-      <path d="M9.5 22.5C12.2 18.5 15 16.8 18 16.8C21 16.8 23.8 18.5 26.5 22.5C23.8 26.2 21 27.8 18 27.8C15 27.8 12.2 26.2 9.5 22.5Z" stroke="#e4e4e7" stroke-width="1.8" fill="#09090b"/>
-      <circle cx="18" cy="22.3" r="2.7" fill="#a78bfa"/>
-    </svg>
-    <h1>APK SNIFFER</h1>
-    <span>v3.0 WEB ENGINE</span>
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://w3.org">
+        <polygon points="18,3 33,31 3,31" stroke="#a78bfa" stroke-width="2.2" fill="#1e1b4b" stroke-linejoin="round"/>
+        <path d="M9.5 22.5C12.2 18.5 15 16.8 18 16.8C21 16.8 23.8 18.5 26.5 22.5C23.8 26.2 21 27.8 18 27.8C15 27.8 12.2 26.2 9.5 22.5Z" stroke="#e4e4e7" stroke-width="1.8" fill="#09090b"/>
+        <circle cx="18" cy="22.3" r="2.7" fill="#a78bfa"/>
+      </svg>
+      <h1>APK SNIFFER</h1>
+      <span class="badge">v4.2 ZERO-DEP ENGINE</span>
+    </div>
+    <span style="font-size:12px; color:#71717a; font-family:Menlo,monospace;">100% OFFLINE BROWSER SANDBOX</span>
   </div>
-  <div class="row">
-    <input type="file" id="apkInput" accept=".apk,.zip">
-    <button onclick="startScan()">SCAN FILE</button>
-    <button type="button" id="cbtn" class="copy-btn" onclick="copyDiscord()">COPY REPORT</button>
+  <label class="dropzone" id="dz" for="apkInput" style="display:block;">
+    <p id="dzText">Drag and drop an .apk or .zip file here, or click to select</p>
+    <span class="btn">SELECT FILE</span>
+    <input type="file" id="apkInput" style="position:absolute;left:-9999px;" onchange="if(this.files[0]) handleFile(this.files[0])">
+  </label>
+  <div class="actions" id="actions">
+    <button class="btn" id="cbtn" onclick="copyDiscord()">COPY DISCORD REPORT</button>
+    <a class="btn btn-sec" id="vtLink" href="#" target="_blank" rel="noopener">VIRUSTOTAL</a>
   </div>
   <div id="verdict" class="verdict"></div>
-  <pre id="rep"></pre>
+  <div class="tabs" id="tabs">
+    <button class="tab active" onclick="switchTab('overview', this)">OVERVIEW</button>
+    <button class="tab" onclick="switchTab('threats', this)">THREATS & HOOKS</button>
+    <button class="tab" onclick="switchTab('network', this)">URLS & IPS</button>
+    <button class="tab" onclick="switchTab('raw', this)">DISCORD RAW</button>
+  </div>
+  <div id="p-overview" class="panel active"><div class="grid" id="statsGrid"></div><pre id="out-overview"></pre></div>
+  <div id="p-threats" class="panel"><pre id="out-threats"></pre></div>
+  <div id="p-network" class="panel"><pre id="out-network"></pre></div>
+  <div id="p-raw" class="panel"><pre id="out-raw"></pre></div>
 </div>
 <script>
 const SIGS = {
-  "CRITICAL [STEALER / WEBHOOK]": ["https://discord.com", "https://discordapp.com", "api.telegram.org/bot", "webhook.site", "ngrok", "https://pastebin.com", "com.oculus.ocms", "oculus_token", "OculusUser", "getPrimaryClip"],
-  "CRITICAL [RAT / DROPPER]": ["DexClassLoader", "InMemoryDexClassLoader", "ServerSocket", "AccessibilityService", "DevicePolicyManager", "wipeData"],
-  "DANGER [BRICK / WIPER]": ["rm -rf /data", "rm -rf /system", "dd if=", "blockdev", "/data/build.prop", "ro.oculus.", "reboot recovery", "--wipe_data"],
-  "MOD / INJECTOR [BAN RISK]": ["frida-inject", "frida-server", "fr1day", "appsafety", "root_hide", "com.sukisu", "topjohnwu.superuser", "/data/adb/"]
+  "CRITICAL [STEALER / WEBHOOK]": ["api/webhooks", "api.telegram.org", "webhook.site", "ngrok", "pastebin.com", "com.oculus.ocms", "oculus_token", "OculusUser", "getPrimaryClip", "AccountManager", "os.system(", "subprocess.Popen"],
+  "CRITICAL [RAT / DROPPER]": ["DexClassLoader", "InMemoryDexClassLoader", "ServerSocket", "AccessibilityService", "DevicePolicyManager", "wipeData", "lockNow", "eval(base64"],
+  "DANGER [BRICK / WIPER]": ["rm -rf /data", "rm -rf /system", "rm -rf /sdcard", "dd if=", "blockdev", "/data/build.prop", "ro.oculus.", "reboot recovery", "--wipe_data"],
+  "MOD / INJECTOR [BAN RISK]": ["frida-inject", "frida-server", "fr1day", "appsafety", "root_hide", "com.sukisu", "topjohnwu.superuser", "/data/adb/", "libdobby.so", "X509TrustManager"]
 };
-const PERMS = ["INTERNET", "RECEIVE_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "MANAGE_EXTERNAL_STORAGE", "WRITE_SECURE_SETTINGS", "BIND_ACCESSIBILITY_SERVICE", "BIND_DEVICE_ADMIN"];
-const TARGETS = ["com.playgilla.gilla", "com.AnotherAxiom.GorillaTag", "com.pangames.kord", "com.sukisu.nova"];
+const PERMS = ["INTERNET", "RECEIVE_BOOT_COMPLETED", "LOCKED_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES", "REQUEST_DELETE_PACKAGES", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "READ_SMS", "MANAGE_EXTERNAL_STORAGE", "WRITE_SECURE_SETTINGS", "BIND_ACCESSIBILITY_SERVICE", "BIND_DEVICE_ADMIN"];
+const TARGETS = ["com.playgilla.gilla", "com.AnotherAxiom.GorillaTag", "com.pangames.kord", "com.sukisu.nova", "com.topjohnwu.magisk", "me.weishu.kernelsu"];
+const CODE_EXT = /\.(dex|js|sh|xml|json|txt|so|lua|py|properties|cfg|ini)$/i;
+
+const dz = document.getElementById("dz");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+function switchTab(name, el) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("p-" + name).classList.add("active");
+}
 
 async function sha256Hex(buf) {
-  const hash = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+  if (window.crypto && crypto.subtle) {
+    try {
+      const hash = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch (_) {}
+  }
+  const bytes = new Uint8Array(buf);
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < bytes.length; i++) {
+    h1 = Math.imul(h1 ^ bytes[i], 2654435761);
+    h2 = Math.imul(h2 ^ bytes[i], 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return ("local-" + (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0"));
 }
 
 function decodeUtf16(bytes) {
   let out = "";
   for (let i = 0; i < bytes.length - 1; i += 2) {
-    if (bytes[i + 1] === 0 && bytes[i] >= 32 && bytes[i] <= 126) out += String.fromCharCode(bytes[i]);
-    else out += " ";
+    out += (bytes[i + 1] === 0 && bytes[i] >= 32 && bytes[i] <= 126) ? String.fromCharCode(bytes[i]) : " ";
   }
   return out;
 }
 
-async function startScan() {
-  const file = document.getElementById("apkInput").files[0];
-  if (!file) return alert("Select an .apk or .zip file first.");
+async function parseZipNative(buffer) {
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd === -1) throw new Error("Not a valid ZIP/APK archive (EOCD not found).");
+  const cdOffset = view.getUint32(eocd + 16, true);
+  const cdEntries = view.getUint16(eocd + 10, true);
+  const entries = [];
+  let pos = cdOffset;
+  const dec = new TextDecoder("utf-8", { fatal: false });
+  for (let i = 0; i < cdEntries && pos + 46 <= bytes.length; i++) {
+    if (view.getUint32(pos, true) !== 0x02014b50) break;
+    const method = view.getUint16(pos + 10, true);
+    const compSize = view.getUint32(pos + 20, true);
+    const uncompSize = view.getUint32(pos + 24, true);
+    const nameLen = view.getUint16(pos + 28, true);
+    const extraLen = view.getUint16(pos + 30, true);
+    const commentLen = view.getUint16(pos + 32, true);
+    const localOffset = view.getUint32(pos + 42, true);
+    const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+    entries.push({ name, method, compSize, uncompSize, localOffset });
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+  async function extract(e) {
+    const lNameLen = view.getUint16(e.localOffset + 26, true);
+    const lExtraLen = view.getUint16(e.localOffset + 28, true);
+    const dataStart = e.localOffset + 30 + lNameLen + lExtraLen;
+    const slice = bytes.subarray(dataStart, dataStart + e.compSize);
+    if (e.method === 0) return slice;
+    if (e.method === 8) {
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(slice); writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      return new Uint8Array(buf);
+    }
+    return new Uint8Array(0);
+  }
+
+  return { entries, extract };
+}
+
+async function handleFile(file) {
+  if (!file) return;
   const vBox = document.getElementById("verdict");
-  const rBox = document.getElementById("rep");
-  const cBtn = document.getElementById("cbtn");
-  vBox.style.display = "block"; vBox.className = "verdict"; vBox.innerText = "VERDICT: Scanning archive in browser...";
-  rBox.style.display = "none"; cBtn.style.display = "none";
+  document.getElementById("dzText").innerText = `Selected: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
+  vBox.style.display = "block"; vBox.className = "verdict"; vBox.innerText = "VERDICT: Scanning archive in native sandbox...";
 
-  const buf = await file.arrayBuffer();
-  const sha = await sha256Hex(buf);
-  const res = { files: [], nested: [], certs: new Set(), perms: new Set(), targets: new Set(), flags: {}, urls: new Set() };
-  for (const k of Object.keys(SIGS)) res.flags[k] = new Set();
+  try {
+    const buf = await file.arrayBuffer();
+    const sha = await sha256Hex(buf);
+    const res = { files: [], nested: [], certs: new Set(), perms: new Set(), targets: new Set(), flags: {}, urls: new Set(), ips: new Set(), libs: [] };
+    for (const k of Object.keys(SIGS)) res.flags[k] = new Set();
 
-  async function walkZip(data, prefix = "", depth = 0) {
-    if (depth > 3) return;
-    const zip = await JSZip.loadAsync(data);
-    for (const [name, entry] of Object.entries(zip.files)) {
-      if (entry.dir) continue;
-      const full = prefix + name;
-      const bytes = await entry.async("uint8array");
-      res.files.push({ size: bytes.length, name: full });
-      const low = name.toLowerCase();
-      if (low.startsWith("meta-inf/") && (low.endsWith(".rsa") || low.endsWith(".dsa") || low.endsWith(".ec"))) res.certs.add(full);
-      if (low.endsWith(".apk") || low.endsWith(".zip") || low.endsWith(".jar")) {
-        res.nested.push({ size: bytes.length, name: full });
-        await walkZip(bytes, full + " -> ", depth + 1);
-        continue;
-      }
-      if (bytes.length > 90 * 1024 * 1024) continue;
-      const txt = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-      const u16 = low.endsWith("androidmanifest.xml") ? decodeUtf16(bytes) : "";
-      const combined = txt + "\n" + u16;
-
-      if (low.endsWith("androidmanifest.xml")) {
-        PERMS.forEach(p => { if (combined.includes("android.permission." + p)) res.perms.add(p); });
-        TARGETS.forEach(t => { if (combined.includes(t)) res.targets.add(t); });
-      }
-      for (const [cat, pats] of Object.entries(SIGS)) {
-        pats.forEach(p => { if (combined.includes(p)) res.flags[cat].add(`${p}  [${full}]`); });
-      }
-      if (/\.(dex|js|sh|xml|json|txt|so)$/.test(low)) {
-        const matches = txt.match(/https?:\/\/[a-zA-Z0-9./?=_%&:-]{8,140}/g) || [];
-        matches.forEach(u => {
-          if (!/schemas\.android\.com|w3\.org|apache\.org|unity3d\.com|androidx\.com/.test(u)) res.urls.add(`${u}  [${full}]`);
+    async function walk(ab, prefix = "", depth = 0) {
+      if (depth > 3) return;
+      const { entries, extract } = await parseZipNative(ab);
+      for (const e of entries) {
+        if (e.name.endsWith("/")) continue;
+        const full = prefix + e.name;
+        const low = e.name.toLowerCase();
+        res.files.push({ size: e.uncompSize || e.compSize, name: full });
+        if (low.endsWith(".so")) res.libs.push(`${full} (${((e.uncompSize || e.compSize) / 1048576).toFixed(2)} MB)`);
+        if (/\.(apk|zip|jar)$/.test(low)) {
+          const inner = await extract(e);
+          res.nested.push(`${full} (${(inner.length / 1048576).toFixed(2)} MB)`);
+          await walk(inner.buffer, full + " -> ", depth + 1);
+          continue;
+        }
+        if (!CODE_EXT.test(low) && !low.startsWith("meta-inf/")) continue;
+        if ((e.uncompSize || e.compSize) > 95 * 1024 * 1024) continue;
+        const data = await extract(e);
+        if (low.startsWith("meta-inf/") && /\.(rsa|dsa|ec)$/.test(low)) { res.certs.add(full); continue; }
+        const txt = new TextDecoder("utf-8", { fatal: false }).decode(data);
+        const combined = txt + "\n" + (low.endsWith("androidmanifest.xml") ? decodeUtf16(data) : "");
+        if (low.endsWith("androidmanifest.xml")) {
+          PERMS.forEach(p => { if (combined.includes("android.permission." + p)) res.perms.add(p); });
+          TARGETS.forEach(t => { if (combined.includes(t)) res.targets.add(t); });
+        }
+        for (const [cat, pats] of Object.entries(SIGS)) {
+          pats.forEach(p => { if (combined.includes(p)) res.flags[cat].add(`${p}  [${full}]`); });
+        }
+        (txt.match(new RegExp("https?://[a-zA-Z0-9./?=_%&:-]{8,140}", "g")) || []).forEach(u => {
+          if (!/schemas\.android\.com|w3\.org|apache\.org|unity3d\.com|androidx\.com|kotlinlang\.org/.test(u)) res.urls.add(`${u}  [${full}]`);
+        });
+        (txt.match(new RegExp("\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?\b", "g")) || []).forEach(ip => {
+          if (!/^(0\.|127\.|10\.|192\.168\.|255\.|1\.0\.|2\.0\.|3\.0\.)/.test(ip)) res.ips.add(`${ip}  [${full}]`);
         });
       }
     }
-  }
 
-  await walkZip(buf);
-  res.files.sort((a, b) => b.size - a.size);
+    await walk(buf);
+    res.files.sort((a, b) => b.size - a.size);
 
-  let out = `====================================================================\n`;
-  out += `APK SNIFFER v3.0: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)\n`;
-  out += `SHA-256: ${sha}\n`;
-  if (res.certs.size) out += `Signer:  ${Array.from(res.certs).join(", ")}\n`;
-  out += `====================================================================\n`;
-  if (res.nested.length) {
-    out += `\n[!] NESTED ARCHIVES / APKS:\n`;
-    res.nested.forEach(n => out += `  -> ${n.name} (${(n.size / 1048576).toFixed(2)} MB)\n`);
-  }
-  out += `\n[1] TOP 7 LARGEST FILES:\n`;
-  res.files.slice(0, 7).forEach(f => out += `  - ${(f.size / 1048576).toFixed(2).padStart(6)} MB | ${f.name}\n`);
-  out += `\n[2] MANIFEST PERMISSIONS & TARGETS:\n`;
-  out += `  Perms:   ${Array.from(res.perms).join(", ") || "NONE (Offline)"}\n`;
-  if (res.targets.size) out += `  Targets: ${Array.from(res.targets).join(", ")}\n`;
-  out += `\n[3] DEEP SCAN DETECTIONS:\n`;
-  let anyFlag = false;
-  for (const [cat, set] of Object.entries(res.flags)) {
-    if (set.size) {
-      anyFlag = true;
-      out += `  * ${cat}:\n`;
-      set.forEach(i => out += `      - ${i}\n`);
+    const mal = res.flags["CRITICAL [STEALER / WEBHOOK]"].size > 0 || res.flags["CRITICAL [RAT / DROPPER]"].size > 0;
+    const brk = res.flags["DANGER [BRICK / WIPER]"].size > 0;
+    const mod = res.flags["MOD / INJECTOR [BAN RISK]"].size > 0;
+    const net = res.perms.has("INTERNET");
+
+    let verdict = "VERDICT: [CLEAN / SAFE] Audited scripts, native libs, and manifest—no malware or dangerous hooks found.";
+    let vCls = "v-ok";
+    if (mal && net) { verdict = "VERDICT: [HIGH RISK - MALWARE/STEALER] Do NOT install! Stealer/RAT signatures + INTERNET detected."; vCls = "v-crit"; }
+    else if (mal) { verdict = "VERDICT: [SUSPICIOUS] Found stealer/dropper signatures inside (check Threats tab)."; vCls = "v-warn"; }
+    else if (brk) { verdict = "VERDICT: [CAUTION - BRICK RISK] Not a token stealer, but modifies system props (build.prop/ro.oculus) which can brick Horizon OS."; vCls = "v-warn"; }
+    else if (mod) { verdict = "VERDICT: [CLEAN MOD/INJECTOR] No malware/webhooks found, uses Root/Frida (ban risk on main Meta account)."; vCls = "v-mod"; }
+
+    document.getElementById("statsGrid").innerHTML = `<div class="stat"><span>Archive Size / Entries</span><strong>${(file.size / 1048576).toFixed(2)} MB (${res.files.length} files)</strong></div> <div class="stat"><span>Signing Certificate</span><strong>${Array.from(res.certs).join(", ") || "None / Unsigned"}</strong></div> <div class="stat"><span>Network Access</span><strong>${net ? "INTERNET GRANTED" : "OFFLINE / NON-APK"}</strong></div> <div class="stat"><span>SHA-256 Digest</span><strong>${sha.slice(0, 24)}...</strong></div>`;
+
+    let ovText = `SHA-256: ${sha}\n\n[MANIFEST PERMISSIONS]\n${Array.from(res.perms).map(p => "  - " + p).join("\n") || "  - None"}\n`;
+    if (res.targets.size) ovText += `\n[TARGET PACKAGES]\n${Array.from(res.targets).map(t => "  - " + t).join("\n")}\n`;
+    if (res.nested.length) ovText += `\n[NESTED ARCHIVES / APKS SCANNED]\n${res.nested.map(n => "  -> " + n).join("\n")}\n`;
+    ovText += `\n[TOP 10 LARGEST FILES]\n${res.files.slice(0, 10).map(f => `  - ${(f.size / 1048576).toFixed(2).padStart(6)} MB | ${f.name}`).join("\n")}`;
+    if (res.libs.length) ovText += `\n\n[NATIVE ARM/X86 LIBRARIES (.SO)]\n${res.libs.slice(0, 15).map(l => "  - " + l).join("\n")}`;
+
+    let thText = "";
+    for (const [cat, set] of Object.entries(res.flags)) {
+      if (set.size) thText += `* ${cat}:\n${Array.from(set).map(i => "    - " + i).join("\n")}\n\n`;
     }
+    if (!thText) thText = "Clean: No malware signatures, RAT loaders, wipers, or Frida/root hooks detected.";
+
+    let netText = `[EXTERNAL URLS (${res.urls.size})]\n${Array.from(res.urls).slice(0, 40).map(u => "  - " + u).join("\n") || "  - None found"}\n\n`;
+    netText += `[HARDCODED IP ADDRESSES (${res.ips.size})]\n${Array.from(res.ips).slice(0, 30).map(i => "  - " + i).join("\n") || "  - None found"}`;
+
+    let raw = `====================================================================\nAPK SNIFFER v4.2 PRO: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)\nSHA-256: ${sha}\n`;
+    if (res.certs.size) raw += `Signer:  ${Array.from(res.certs).join(", ")}\n`;
+    raw += `====================================================================\nPerms:   ${Array.from(res.perms).join(", ") || "NONE"}\n`;
+    if (res.targets.size) raw += `Targets: ${Array.from(res.targets).join(", ")}\n`;
+    raw += `\n[DETECTIONS]\n${thText.trim()}\n\n[URLS & IPS]\n${Array.from(res.urls).slice(0, 15).map(u => "  - " + u).join("\n") || "  - None"}\n`;
+    raw += `\n====================================================================\n${verdict}\n====================================================================`;
+
+    document.getElementById("out-overview").innerText = ovText;
+    document.getElementById("out-threats").innerText = thText;
+    document.getElementById("out-network").innerText = netText;
+    document.getElementById("out-raw").innerText = raw;
+
+    vBox.className = "verdict " + vCls;
+    vBox.innerText = verdict;
+    document.getElementById("vtLink").href = "https://virustotal.com" + sha;
+    document.getElementById("actions").style.display = "flex";
+    document.getElementById("tabs").style.display = "flex";
+  } catch (err) {
+    vBox.className = "verdict v-crit";
+    vBox.innerText = "SCAN ERROR: " + (err && err.message ? err.message : String(err));
   }
-  if (!anyFlag) out += `  - Clean: No malware, stealers, RATs, or dangerous commands found.\n`;
-  out += `\n[4] EXTERNAL URLS FOUND:\n`;
-  if (res.urls.size) Array.from(res.urls).slice(0, 25).forEach(u => out += `  - ${u}\n`);
-  else out += `  - No external URLs found.\n`;
-
-  const mal = res.flags["CRITICAL [STEALER / WEBHOOK]"].size > 0 || res.flags["CRITICAL [RAT / DROPPER]"].size > 0;
-  const brk = res.flags["DANGER [BRICK / WIPER]"].size > 0;
-  const mod = res.flags["MOD / INJECTOR [BAN RISK]"].size > 0;
-  const net = res.perms.has("INTERNET");
-
-  let verdict = "VERDICT: [CLEAN / SAFE] Audited DEX, libs, and manifest—no malware or dangerous hooks found.";
-  let vCls = "v-ok";
-  if (mal && net) { verdict = "VERDICT: [HIGH RISK - MALWARE/STEALER] Do NOT install! Stealer/RAT signatures + INTERNET detected."; vCls = "v-crit"; }
-  else if (mal) { verdict = "VERDICT: [SUSPICIOUS] Found stealer/dropper signatures inside, though INTERNET permission is missing."; vCls = "v-warn"; }
-  else if (brk) { verdict = "VERDICT: [CAUTION - BRICK RISK] Not a token stealer, but modifies system props (build.prop/ro.oculus) which can brick Horizon OS."; vCls = "v-warn"; }
-  else if (mod) { verdict = "VERDICT: [CLEAN MOD/INJECTOR] No malware/webhooks found, uses Root/Frida (ban risk on main Meta account)."; vCls = "v-mod"; }
-
-  out += `\n====================================================================\n${verdict}\n====================================================================`;
-  vBox.className = "verdict " + vCls;
-  vBox.innerText = verdict;
-  rBox.innerText = out;
-  rBox.style.display = "block";
-  cBtn.style.display = "inline-block";
 }
 
-
-cat << 'EOF' >> ~/Downloads/index.html
 function copyDiscord() {
-  navigator.clipboard.writeText("```\n" + document.getElementById("rep").innerText + "\n```");
+  navigator.clipboard.writeText("```\n" + document.getElementById("out-raw").innerText + "\n```");
   const btn = document.getElementById("cbtn");
-  btn.innerText = "COPIED";
-  setTimeout(() => btn.innerText = "COPY REPORT", 1500);
+  btn.innerText = "COPIED TO CLIPBOARD";
+  setTimeout(() => btn.innerText = "COPY DISCORD REPORT", 1500);
 }
 </script>
 </body>
