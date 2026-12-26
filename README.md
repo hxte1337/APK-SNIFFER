@@ -1,11 +1,3 @@
-cat << 'EOF' > ~/Downloads/logo.svg
-<svg width="80" height="80" viewBox="0 0 36 36" fill="none" xmlns="http://w3.org">
-  <polygon points="18,3 33,31 3,31" stroke="#a78bfa" stroke-width="2.2" fill="#1e1b4b" stroke-linejoin="round"/>
-  <path d="M9.5 22.5C12.2 18.5 15 16.8 18 16.8C21 16.8 23.8 18.5 26.5 22.5C23.8 26.2 21 27.8 18 27.8C15 27.8 12.2 26.2 9.5 22.5Z" stroke="#e4e4e7" stroke-width="1.8" fill="#09090b"/>
-  <circle cx="18" cy="22.3" r="2.7" fill="#a78bfa"/>
-</svg>
-EOF
-
 cat << 'EOF' > ~/Downloads/README.md
 <div align="center">
   <img src="logo.svg" width="84" height="84" alt="APK Sniffer Logo" />
