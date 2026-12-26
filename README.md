@@ -1,1 +1,35 @@
+![APK Sniffer Logo](logo.svg)
 
+# APK SNIFFER v3.0
+**Client-Side VR & Android Static Malware Auditor**
+
+---
+
+## Overview
+
+**APK Sniffer** is a fast, zero-upload static security scanner built to audit Meta Quest VR mods, loaders, spoofers, and standard Android `.apk` packages before installation. All analysis runs locally in the user's browser—files are never uploaded to external servers.
+
+## Core Capabilities
+
+* **Recursive Archive Inspection:** Automatically unpacks and scans nested `.apk`, `.zip`, and `.jar` payloads hidden inside wrappers or installers.
+* **Binary Manifest Decoding:** Extracts permissions (`INTERNET`, `RECEIVE_BOOT_COMPLETED`, `REQUEST_INSTALL_PACKAGES`, `RECORD_AUDIO`, etc.) and target package queries directly from compiled UTF-16LE `AndroidManifest.xml` files.
+* **Stealer & Webhook Detection:** Scans DEX bytecode, native `.so` libraries, and JS/Shell scripts for Discord webhooks, Telegram bot APIs, clipboard monitors, and Oculus token paths (`com.oculus.ocms`).
+* **RAT & Dropper Signatures:** Flags dynamic code loading (`DexClassLoader`), raw sockets (`ServerSocket`), Accessibility service abuse, and Device Admin wipe calls.
+* **System Brick / Wiper Prevention:** Detects dangerous root commands (`rm -rf /data`, `dd if=`, `/data/build.prop`, and `ro.oculus.*` property overrides) that can break Horizon OS.
+* **One-Click Discord Report:** Generates a formatted, copy-ready audit block with SHA-256 hashes, signer certificates, and a clear risk verdict.
+
+## Verdict Classification
+
+| Verdict Tag | Meaning |
+| :--- | :--- |
+| **`HIGH RISK - MALWARE/STEALER`** | Detected token-stealer, webhook logger, or RAT signatures combined with network access. Do not install. |
+| **`SUSPICIOUS`** | Detected stealer or dynamic dropper signatures inside the archive without explicit `INTERNET` permission. |
+| **`CAUTION - BRICK RISK`** | Modifies system partitions or `ro.oculus.*` properties; high risk of breaking Horizon OS or forcing a factory reset. |
+| **`CLEAN MOD/INJECTOR`** | Free of malware and webhooks, but uses Root or Frida hooks (carries a ban risk on main Meta accounts). |
+| **`CLEAN / SAFE`** | Audited bytecode, native libraries, and manifest with no malicious patterns or dangerous system hooks found. |
+
+## Repository Structure
+
+* `index.html` — Standalone browser-based scanner powered by JSZip and Web Crypto API (ready for GitHub Pages).
+* `logo.svg` — Official vector emblem.
+* `apk_audit.py` — Command-line Python 3 deep scanner with Base64 payload decoding.
