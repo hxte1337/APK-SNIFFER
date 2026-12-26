@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>APK SNIFFER v3.0 — VR & Android Malware Auditor</title>
+<script src="https://cloudflare.com"></script>
+<style>
+  body { background:#09090b; color:#e4e4e7; font-family:-apple-system,BlinkMacSystemFont,sans-serif; margin:0; padding:28px; }
+  .box { max-width:920px; margin:0 auto; background:#141417; border:1px solid #27272a; border-radius:12px; padding:24px; box-shadow:0 12px 32px rgba(0,0,0,.65); }
+  .header { display:flex; align-items:center; gap:12px; margin:0 0 20px; border-bottom:1px solid #27272a; padding-bottom:14px; }
+  .header h1 { margin:0; font-size:18px; letter-spacing:0.6px; color:#f4f4f5; font-weight:700; }
+  .header span { color:#a78bfa; font-size:12px; font-family:Menlo,monospace; background:#1e1b4b; padding:3px 8px; border-radius:6px; border:1px solid #3730a3; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  input[type=file] { background:#1f1f23; border:1px solid #2e2e34; padding:9px 12px; border-radius:8px; color:#d4d4d8; flex:1; font-size:13px; }
+  button { background:#6d28d9; color:#fff; border:none; padding:10px 20px; border-radius:8px; font-weight:600; cursor:pointer; font-size:13px; letter-spacing:0.3px; }
+  button:hover { background:#5b21b6; }
+  .copy-btn { background:#27272a; border:1px solid #3f3f46; display:none; }
+  .copy-btn:hover { background:#3f3f46; }
+  .verdict { margin-top:18px; padding:13px 16px; border-radius:8px; font-family:Menlo,monospace; font-weight:700; font-size:13px; background:#1f1f23; border-left:4px solid #52525b; display:none; }
+  .v-crit { background:#450a0a; color:#fecaca; border-left-color:#ef4444; }
+  .v-warn { background:#451a03; color:#fde68a; border-left-color:#f59e0b; }
+  .v-mod  { background:#082f49; color:#bae6fd; border-left-color:#38bdf8; }
+  .v-ok   { background:#052e16; color:#bbf7d0; border-left-color:#22c55e; }
+  pre { background:#09090b; border:1px solid #27272a; border-radius:8px; padding:16px; margin-top:14px; font-family:Menlo,monospace; font-size:12.5px; line-height:1.45; overflow-x:auto; white-space:pre-wrap; color:#d4d4d8; display:none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="header">
+    <svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://w3.org">
+      <polygon points="18,3 33,31 3,31" stroke="#a78bfa" stroke-width="2.2" fill="#1e1b4b" stroke-linejoin="round"/>
+      <path d="M9.5 22.5C12.2 18.5 15 16.8 18 16.8C21 16.8 23.8 18.5 26.5 22.5C23.8 26.2 21 27.8 18 27.8C15 27.8 12.2 26.2 9.5 22.5Z" stroke="#e4e4e7" stroke-width="1.8" fill="#09090b"/>
+      <circle cx="18" cy="22.3" r="2.7" fill="#a78bfa"/>
+    </svg>
+    <h1>APK SNIFFER</h1>
+    <span>v3.0 WEB ENGINE</span>
+  </div>
+  <div class="row">
+    <input type="file" id="apkInput" accept=".apk,.zip">
+    <button onclick="startScan()">SCAN FILE</button>
+    <button type="button" id="cbtn" class="copy-btn" onclick="copyDiscord()">COPY REPORT</button>
+  </div>
+  <div id="verdict" class="verdict"></div>
+  <pre id="rep"></pre>
+</div>
+<script>
+const SIGS = {
+  "CRITICAL [STEALER / WEBHOOK]": ["https://discord.com", "https://discordapp.com", "api.telegram.org/bot", "webhook.site", "ngrok", "https://pastebin.com", "com.oculus.ocms", "oculus_token", "OculusUser", "getPrimaryClip"],
+  "CRITICAL [RAT / DROPPER]": ["DexClassLoader", "InMemoryDexClassLoader", "ServerSocket", "AccessibilityService", "DevicePolicyManager", "wipeData"],
+  "DANGER [BRICK / WIPER]": ["rm -rf /data", "rm -rf /system", "dd if=", "blockdev", "/data/build.prop", "ro.oculus.", "reboot recovery", "--wipe_data"],
+  "MOD / INJECTOR [BAN RISK]": ["frida-inject", "frida-server", "fr1day", "appsafety", "root_hide", "com.sukisu", "topjohnwu.superuser", "/data/adb/"]
+};
+const PERMS = ["INTERNET", "RECEIVE_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "MANAGE_EXTERNAL_STORAGE", "WRITE_SECURE_SETTINGS", "BIND_ACCESSIBILITY_SERVICE", "BIND_DEVICE_ADMIN"];
+const TARGETS = ["com.playgilla.gilla", "com.AnotherAxiom.GorillaTag", "com.pangames.kord", "com.sukisu.nova"];
+
+async function sha256Hex(buf) {
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function decodeUtf16(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length - 1; i += 2) {
+    if (bytes[i + 1] === 0 && bytes[i] >= 32 && bytes[i] <= 126) out += String.fromCharCode(bytes[i]);
+    else out += " ";
+  }
+  return out;
+}
+
+async function startScan() {
+  const file = document.getElementById("apkInput").files[0];
+  if (!file) return alert("Select an .apk or .zip file first.");
+  const vBox = document.getElementById("verdict");
+  const rBox = document.getElementById("rep");
+  const cBtn = document.getElementById("cbtn");
+  vBox.style.display = "block"; vBox.className = "verdict"; vBox.innerText = "VERDICT: Scanning archive in browser...";
+  rBox.style.display = "none"; cBtn.style.display = "none";
+
+  const buf = await file.arrayBuffer();
+  const sha = await sha256Hex(buf);
+  const res = { files: [], nested: [], certs: new Set(), perms: new Set(), targets: new Set(), flags: {}, urls: new Set() };
+  for (const k of Object.keys(SIGS)) res.flags[k] = new Set();
+
+  async function walkZip(data, prefix = "", depth = 0) {
+    if (depth > 3) return;
+    const zip = await JSZip.loadAsync(data);
+    for (const [name, entry] of Object.entries(zip.files)) {
+      if (entry.dir) continue;
+      const full = prefix + name;
+      const bytes = await entry.async("uint8array");
+      res.files.push({ size: bytes.length, name: full });
+      const low = name.toLowerCase();
+      if (low.startsWith("meta-inf/") && (low.endsWith(".rsa") || low.endsWith(".dsa") || low.endsWith(".ec"))) res.certs.add(full);
+      if (low.endsWith(".apk") || low.endsWith(".zip") || low.endsWith(".jar")) {
+        res.nested.push({ size: bytes.length, name: full });
+        await walkZip(bytes, full + " -> ", depth + 1);
+        continue;
+      }
+      if (bytes.length > 90 * 1024 * 1024) continue;
+      const txt = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      const u16 = low.endsWith("androidmanifest.xml") ? decodeUtf16(bytes) : "";
+      const combined = txt + "\n" + u16;
+
+      if (low.endsWith("androidmanifest.xml")) {
+        PERMS.forEach(p => { if (combined.includes("android.permission." + p)) res.perms.add(p); });
+        TARGETS.forEach(t => { if (combined.includes(t)) res.targets.add(t); });
+      }
+      for (const [cat, pats] of Object.entries(SIGS)) {
+        pats.forEach(p => { if (combined.includes(p)) res.flags[cat].add(`${p}  [${full}]`); });
+      }
+      if (/\.(dex|js|sh|xml|json|txt|so)$/.test(low)) {
+        const matches = txt.match(/https?:\/\/[a-zA-Z0-9./?=_%&:-]{8,140}/g) || [];
+        matches.forEach(u => {
+          if (!/schemas\.android\.com|w3\.org|apache\.org|unity3d\.com|androidx\.com/.test(u)) res.urls.add(`${u}  [${full}]`);
+        });
+      }
+    }
+  }
+
+  await walkZip(buf);
+  res.files.sort((a, b) => b.size - a.size);
+
+  let out = `====================================================================\n`;
+  out += `APK SNIFFER v3.0: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)\n`;
+  out += `SHA-256: ${sha}\n`;
+  if (res.certs.size) out += `Signer:  ${Array.from(res.certs).join(", ")}\n`;
+  out += `====================================================================\n`;
+  if (res.nested.length) {
+    out += `\n[!] NESTED ARCHIVES / APKS:\n`;
+    res.nested.forEach(n => out += `  -> ${n.name} (${(n.size / 1048576).toFixed(2)} MB)\n`);
+  }
+  out += `\n[1] TOP 7 LARGEST FILES:\n`;
+  res.files.slice(0, 7).forEach(f => out += `  - ${(f.size / 1048576).toFixed(2).padStart(6)} MB | ${f.name}\n`);
+  out += `\n[2] MANIFEST PERMISSIONS & TARGETS:\n`;
+  out += `  Perms:   ${Array.from(res.perms).join(", ") || "NONE (Offline)"}\n`;
+  if (res.targets.size) out += `  Targets: ${Array.from(res.targets).join(", ")}\n`;
+  out += `\n[3] DEEP SCAN DETECTIONS:\n`;
+  let anyFlag = false;
+  for (const [cat, set] of Object.entries(res.flags)) {
+    if (set.size) {
+      anyFlag = true;
+      out += `  * ${cat}:\n`;
+      set.forEach(i => out += `      - ${i}\n`);
+    }
+  }
+  if (!anyFlag) out += `  - Clean: No malware, stealers, RATs, or dangerous commands found.\n`;
+  out += `\n[4] EXTERNAL URLS FOUND:\n`;
+  if (res.urls.size) Array.from(res.urls).slice(0, 25).forEach(u => out += `  - ${u}\n`);
+  else out += `  - No external URLs found.\n`;
+
+  const mal = res.flags["CRITICAL [STEALER / WEBHOOK]"].size > 0 || res.flags["CRITICAL [RAT / DROPPER]"].size > 0;
+  const brk = res.flags["DANGER [BRICK / WIPER]"].size > 0;
+  const mod = res.flags["MOD / INJECTOR [BAN RISK]"].size > 0;
+  const net = res.perms.has("INTERNET");
+
+  let verdict = "VERDICT: [CLEAN / SAFE] Audited DEX, libs, and manifest—no malware or dangerous hooks found.";
+  let vCls = "v-ok";
+  if (mal && net) { verdict = "VERDICT: [HIGH RISK - MALWARE/STEALER] Do NOT install! Stealer/RAT signatures + INTERNET detected."; vCls = "v-crit"; }
+  else if (mal) { verdict = "VERDICT: [SUSPICIOUS] Found stealer/dropper signatures inside, though INTERNET permission is missing."; vCls = "v-warn"; }
+  else if (brk) { verdict = "VERDICT: [CAUTION - BRICK RISK] Not a token stealer, but modifies system props (build.prop/ro.oculus) which can brick Horizon OS."; vCls = "v-warn"; }
+  else if (mod) { verdict = "VERDICT: [CLEAN MOD/INJECTOR] No malware/webhooks found, uses Root/Frida (ban risk on main Meta account)."; vCls = "v-mod"; }
+
+  out += `\n====================================================================\n${verdict}\n====================================================================`;
+  vBox.className = "verdict " + vCls;
+  vBox.innerText = verdict;
+  rBox.innerText = out;
+  rBox.style.display = "block";
+  cBtn.style.display = "inline-block";
+}
+
+
+cat << 'EOF' >> ~/Downloads/index.html
+function copyDiscord() {
+  navigator.clipboard.writeText("```\n" + document.getElementById("rep").innerText + "\n```");
+  const btn = document.getElementById("cbtn");
+  btn.innerText = "COPIED";
+  setTimeout(() => btn.innerText = "COPY REPORT", 1500);
+}
+</script>
+</body>
+</html>
